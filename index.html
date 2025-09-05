@@ -1,0 +1,570 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>How I Fixed useX must be used within Errors in React + TypeScript</title>
+    <style>
+        :root {
+            --primary: #2563eb;
+            --primary-dark: #1d4ed8;
+            --secondary: #4b5563;
+            --accent: #e11d48;
+            --light: #f3f4f6;
+            --dark: #1f2937;
+            --success: #10b981;
+            --error: #ef4444;
+            --code-bg: #f8f8f8;
+            --border: #e5e7eb;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, 'Open Sans', 'Helvetica Neue', sans-serif;
+        }
+        
+        body {
+            color: var(--dark);
+            line-height: 1.6;
+            background-color: #fff;
+        }
+        
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+        
+        header {
+            background: linear-gradient(120deg, var(--primary), var(--primary-dark));
+            color: white;
+            padding: 4rem 0;
+            margin-bottom: 3rem;
+        }
+        
+        header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 1rem;
+        }
+        
+        header p {
+            font-size: 1.2rem;
+            max-width: 800px;
+        }
+        
+        main {
+            display: grid;
+            grid-template-columns: 1fr 350px;
+            gap: 3rem;
+            margin-bottom: 3rem;
+        }
+        
+        article {
+            max-width: 800px;
+        }
+        
+        article h2 {
+            color: var(--primary);
+            margin: 2rem 0 1rem;
+            padding-bottom: 0.5rem;
+            border-bottom: 2px solid var(--border);
+        }
+        
+        article h3 {
+            color: var(--secondary);
+            margin: 1.5rem 0 0.5rem;
+        }
+        
+        article p {
+            margin-bottom: 1rem;
+        }
+        
+        article ul, article ol {
+            margin-left: 1.5rem;
+            margin-bottom: 1.5rem;
+        }
+        
+        article li {
+            margin-bottom: 0.5rem;
+        }
+        
+        .sidebar {
+            background-color: var(--light);
+            padding: 2rem;
+            border-radius: 8px;
+            height: fit-content;
+        }
+        
+        .sidebar h3 {
+            color: var(--primary);
+            margin-bottom: 1rem;
+        }
+        
+        .code-block {
+            background-color: var(--code-bg);
+            border: 1px solid var(--border);
+            border-radius: 6px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            overflow-x: auto;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+        }
+        
+        .code-block pre {
+            margin: 0;
+        }
+        
+        .code-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background-color: var(--dark);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 6px 6px 0 0;
+            margin-top: 1.5rem;
+            margin-bottom: -0.5rem;
+            font-size: 0.9rem;
+        }
+        
+        .interactive-demo {
+            background-color: var(--light);
+            border-radius: 8px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+        
+        .demo-form {
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        
+        .form-group label {
+            font-weight: 600;
+        }
+        
+        .form-group input {
+            padding: 0.75rem;
+            border: 1px solid var(--border);
+            border-radius: 4px;
+            font-size: 1rem;
+        }
+        
+        .form-group input[aria-invalid="true"] {
+            border-color: var(--error);
+            outline-color: var(--error);
+        }
+        
+        .error-message {
+            color: var(--error);
+            font-size: 0.9rem;
+            display: none;
+        }
+        
+        .error-message.visible {
+            display: block;
+        }
+        
+        button {
+            background-color: var(--primary);
+            color: white;
+            border: none;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 1rem;
+            font-weight: 600;
+            transition: background-color 0.2s;
+        }
+        
+        button:hover {
+            background-color: var(--primary-dark);
+        }
+        
+        .checklist {
+            background-color: var(--light);
+            border-left: 4px solid var(--primary);
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+        
+        .checklist h3 {
+            margin-top: 0;
+        }
+        
+        .conclusion {
+            background-color: var(--light);
+            padding: 2rem;
+            border-radius: 8px;
+            margin: 2rem 0;
+        }
+        
+        footer {
+            text-align: center;
+            padding: 2rem 0;
+            background-color: var(--dark);
+            color: white;
+        }
+        
+        .error-image {
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            margin: 1.5rem 0;
+            background-color: #2d2d2d;
+            color: #f8f8f8;
+            padding: 1.5rem;
+            font-family: 'Fira Code', monospace;
+            font-size: 0.9rem;
+            line-height: 1.5;
+        }
+        
+        .error-line {
+            color: var(--error);
+            margin: 0.5rem 0;
+            padding-left: 1rem;
+            border-left: 3px solid var(--error);
+        }
+        
+        .error-comment {
+            color: #6a9955;
+            font-style: italic;
+            margin: 0.5rem 0;
+        }
+        
+        @media (max-width: 900px) {
+            main {
+                grid-template-columns: 1fr;
+            }
+            
+            .sidebar {
+                order: -1;
+            }
+        }
+    </style>
+</head>
+<body>
+    <header>
+        <div class="container">
+            <h1>How I Fixed "useX must be used within" Errors & Form Validation in React + TypeScript</h1>
+            <p>Practical guide to diagnose and fix runtime guard errors and implement accessible form error handling.</p>
+        </div>
+    </header>
+    
+    <div class="container">
+        <main>
+            <article>
+                <h2>The "Aha!" Moment with Runtime Guard Errors</h2>
+                <p>While building a React + TypeScript app recently, I kept running into small but destructive runtime errors like <code>useCarousel must be used within a &lt;Carousel /&gt;</code> and other places where error states were logged to the console. These messages weren't compiler errors — they were deliberate runtime guards and validation code designed to catch wrong usage early.</p>
+                
+                <h2>What These Runtime Guard Errors Mean</h2>
+                <p>Runtime guard errors like <code>throw new Error("useX must be used within Y")</code> are protective mechanisms built into custom hooks to ensure they're used in the correct context. Libraries include these guards to:</p>
+                <ul>
+                    <li>Prevent hooks from being used outside their intended context</li>
+                    <li>Provide clear, actionable error messages when misused</li>
+                    <li>Ensure proper initialization of hook dependencies</li>
+                    <li>Maintain consistent hook behavior across the application</li>
+                </ul>
+                
+                <h2>Example of Common React Errors</h2>
+                <p>Here's what these errors typically look like in the browser console:</p>
+                
+                <div class="error-image">
+                    <div class="error-line">Error: useCarousel must be used within a CarouselProvider</div>
+                    <div class="error-comment">at useCarousel (carousel.js:45:11)</div>
+                    <div class="error-comment">at MyComponent (MyComponent.js:12:7)</div>
+                    <div class="error-comment">at renderWithHooks (react-dom.js:14803:18)</div>
+                    <br>
+                    <div class="error-line">Error: useFormField must be used within FormField</div>
+                    <div class="error-comment">at useFormField (form.js:27:15)</div>
+                    <div class="error-comment">at LoginForm (LoginForm.js:10:22)</div>
+                    <br>
+                    <div class="error-line">Warning: Failed prop type: Invalid prop `value` supplied to `TextField`</div>
+                    <div class="error-comment">at TextField (TextField.js:34:7)</div>
+                    <div class="error-comment">at ContactForm (ContactForm.js:18:15)</div>
+                </div>
+                
+                <h2>Reproducing the Errors</h2>
+                <p>Here's a minimal example that would trigger a runtime guard error:</p>
+                
+                <div class="code-header">Code Example A: Broken Implementation</div>
+                <div class="code-block">
+                    <pre>// ERROR: This will throw because useTheme is called outside ThemeProvider
+import { useTheme } from './ThemeContext';
+
+const ThemedButton = () => {
+  const { theme } = useTheme(); // Throws Error!
+  
+  return (
+    &lt;button style={{ background: theme.primary }}&gt;
+      Click me
+    &lt;/button&gt;
+  );
+};
+
+export default ThemedButton;</pre>
+                </div>
+                
+                <h2>Step-by-Step Fixes</h2>
+                <p>The solution is to ensure components are wrapped with the correct provider:</p>
+                
+                <div class="code-header">Code Example B: Fixed Implementation</div>
+                <div class="code-block">
+                    <pre>// Correctly wrapped with ThemeProvider
+import { useTheme } from './ThemeContext';
+import { ThemeProvider } from './ThemeContext';
+
+const ThemedButton = () => {
+  const { theme } = useTheme(); // Works correctly now
+  
+  return (
+    &lt;button style={{ background: theme.primary }}&gt;
+      Click me
+    &lt;/button&gt;
+  );
+};
+
+// Wrap the component tree with the provider
+const App = () => {
+  return (
+    &lt;ThemeProvider&gt;
+      &lt;ThemedButton /&gt;
+    &lt;/ThemeProvider&gt;
+  );
+};
+
+export default App;</pre>
+                </div>
+                
+                <h2>Form Error Handling and Accessibility</h2>
+                <p>Proper form validation should provide clear, accessible error messages. Here's an example pattern using ARIA attributes:</p>
+                
+                <div class="code-header">Code Example C: Accessible Form Validation</div>
+                <div class="code-block">
+                    <pre>const LoginForm = () => {
+  const [email, setEmail] = useState('');
+  const [errors, setErrors] = useState({ email: '' });
+
+  const validateEmail = () => {
+    if (!email) {
+      setErrors({ email: 'Email is required' });
+      return false;
+    }
+    if (!/\\S+@\\S+\\.\\S+/.test(email)) {
+      setErrors({ email: 'Enter a valid email address' });
+      return false;
+    }
+    setErrors({ email: '' });
+    return true;
+  };
+
+  return (
+    &lt;form&gt;
+      &lt;div className="form-group"&gt;
+        &lt;label htmlFor="email"&gt;Email Address&lt;/label&gt;
+        &lt;input
+          type="email"
+          id="email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          onBlur={validateEmail}
+          aria-invalid={!!errors.email}
+          aria-describedby={errors.email ? 'email-error' : undefined}
+        /&gt;
+        {errors.email && (
+          &lt;span id="email-error" className="error-message" role="alert"&gt;
+            {errors.email}
+          &lt;/span&gt;
+        )}
+      &lt;/div&gt;
+      &lt;button type="submit"&gt;Submit&lt;/button&gt;
+    &lt;/form&gt;
+  );
+};</pre>
+                </div>
+                
+                <h2>Interactive Form Demo</h2>
+                <p>Try submitting this form with invalid values to see the error handling in action:</p>
+                
+                <div class="interactive-demo">
+                    <form id="demoForm" class="demo-form">
+                        <div class="form-group">
+                            <label for="userEmail">Email Address</label>
+                            <input type="email" id="userEmail" aria-describedby="emailError" required>
+                            <span id="emailError" class="error-message" role="alert"></span>
+                        </div>
+                        <div class="form-group">
+                            <label for="userPassword">Password (min 8 characters)</label>
+                            <input type="password" id="userPassword" aria-describedby="passwordError" required minlength="8">
+                            <span id="passwordError" class="error-message" role="alert"></span>
+                        </div>
+                        <button type="submit">Submit</button>
+                    </form>
+                </div>
+                
+                <h2>Testing and Verification</h2>
+                <p>Here's how to test that your context hooks work correctly using React Testing Library:</p>
+                
+                <div class="code-block">
+                    <pre>import { render, screen } from '@testing-library/react';
+import { useTheme } from './ThemeContext';
+import { ThemeProvider } from './ThemeContext';
+
+// Test component that uses the hook
+const TestComponent = () => {
+  const { theme } = useTheme();
+  return &lt;div&gt;Current theme: {theme.name}&lt;/div&gt;;
+};
+
+// Test that hook throws error when no provider
+test('useTheme throws error when used outside ThemeProvider', () => {
+  const consoleError = jest.spyOn(console, 'error').mockImplementation(() => {});
+  
+  expect(() => render(&lt;TestComponent /&gt;)).toThrow(
+    'useTheme must be used within a ThemeProvider'
+  );
+  
+  consoleError.mockRestore();
+});
+
+// Test that hook works with provider
+test('useTheme returns context value when used within ThemeProvider', () => {
+  render(
+    &lt;ThemeProvider&gt;
+      &lt;TestComponent /&gt;
+    &lt;/ThemeProvider&gt;
+  );
+  
+  expect(screen.getByText(/current theme:/i)).toBeInTheDocument();
+});</pre>
+                </div>
+                
+                <h2>Checklist & Pro Tips</h2>
+                <div class="checklist">
+                    <h3>Preventing Context and Validation Errors</h3>
+                    <ul>
+                        <li>✓ Use TypeScript to catch type errors at compile time</li>
+                        <li>✓ Implement ESLint rules for React hooks (eslint-plugin-react-hooks)</li>
+                        <li>✓ Always test components that use context without their providers</li>
+                        <li>✓ Create custom provider components with clear usage documentation</li>
+                        <li>✓ Use error boundaries to catch and handle runtime errors gracefully</li>
+                        <li>✓ Implement proper ARIA attributes for form validation errors</li>
+                        <li>✓ Test keyboard navigation and screen reader compatibility</li>
+                    </ul>
+                </div>
+                
+                <div class="conclusion">
+                    <h2>Conclusion & Further Reading</h2>
+                    <p>Runtime guard errors serve an important purpose in React applications by enforcing proper usage patterns and providing clear error messages. By understanding why these errors occur and how to fix them, you can build more robust and maintainable React applications with TypeScript.</p>
+                    <p>For further reading, I recommend:</p>
+                    <ul>
+                        <li>React Documentation: Custom Hooks</li>
+                        <li>TypeScript Handbook: Advanced Types</li>
+                        <li>WAI-ARIA Authoring Practices: Form Validation</li>
+                        <li>React Testing Library Documentation</li>
+                    </ul>
+                    <p>Try the fixes above in your project — if you have a specific error message you're dealing with, try applying these patterns to resolve it.</p>
+                </div>
+            </article>
+            
+            <aside class="sidebar">
+                <h3>Quick Navigation</h3>
+                <ul>
+                    <li><a href="#what">What Are Runtime Guard Errors?</a></li>
+                    <li><a href="#reproducing">Reproducing the Errors</a></li>
+                    <li><a href="#fixes">Step-by-Step Fixes</a></li>
+                    <li><a href="#forms">Form Error Handling</a></li>
+                    <li><a href="#testing">Testing and Verification</a></li>
+                    <li><a href="#checklist">Checklist & Pro Tips</a></li>
+                </ul>
+                
+                <h3>SEO Keywords</h3>
+                <ul>
+                    <li>React context errors</li>
+                    <li>useX must be used within</li>
+                    <li>debug React hooks</li>
+                    <li>accessible form errors</li>
+                    <li>TypeScript React debugging</li>
+                </ul>
+                
+                <h3>Download Checklist</h3>
+                <ul>
+                    <li>Use TypeScript types</li>
+                    <li>Implement ESLint rules</li>
+                    <li>Test without providers</li>
+                    <li>Document provider usage</li>
+                    <li>Add error boundaries</li>
+                    <li>Use ARIA attributes</li>
+                    <li>Test accessibility</li>
+                </ul>
+            </aside>
+        </main>
+    </div>
+    
+    <footer>
+        <div class="container">
+            <p>Technical Blog Post - React & TypeScript Error Handling</p>
+        </div>
+    </footer>
+
+    <script>
+        // Form validation for the interactive demo
+        document.getElementById('demoForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            let isValid = true;
+            
+            // Validate email
+            const emailInput = document.getElementById('userEmail');
+            const emailError = document.getElementById('emailError');
+            
+            if (!emailInput.value) {
+                emailError.textContent = 'Email is required';
+                emailError.classList.add('visible');
+                emailInput.setAttribute('aria-invalid', 'true');
+                isValid = false;
+            } else if (!/\S+@\S+\.\S+/.test(emailInput.value)) {
+                emailError.textContent = 'Enter a valid email address';
+                emailError.classList.add('visible');
+                emailInput.setAttribute('aria-invalid', 'true');
+                isValid = false;
+            } else {
+                emailError.classList.remove('visible');
+                emailInput.setAttribute('aria-invalid', 'false');
+            }
+            
+            // Validate password
+            const passwordInput = document.getElementById('userPassword');
+            const passwordError = document.getElementById('passwordError');
+            
+            if (!passwordInput.value) {
+                passwordError.textContent = 'Password is required';
+                passwordError.classList.add('visible');
+                passwordInput.setAttribute('aria-invalid', 'true');
+                isValid = false;
+            } else if (passwordInput.value.length < 8) {
+                passwordError.textContent = 'Password must be at least 8 characters';
+                passwordError.classList.add('visible');
+                passwordInput.setAttribute('aria-invalid', 'true');
+                isValid = false;
+            } else {
+                passwordError.classList.remove('visible');
+                passwordInput.setAttribute('aria-invalid', 'false');
+            }
+            
+            if (isValid) {
+                alert('Form submitted successfully!');
+            }
+        });
+    </script>
+</body>
+</html>
